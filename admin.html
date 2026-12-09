@@ -26,7 +26,7 @@ noindex: true
   .admin .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .admin input, .admin textarea, .admin select {
     width: 100%; font: inherit; font-size: 15px; color: var(--ink);
-    background: #fff; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--input); border: 1px solid var(--line); border-radius: 8px;
     padding: 10px 12px; outline: none;
   }
   .admin input:focus, .admin textarea:focus, .admin select:focus {
@@ -45,7 +45,7 @@ noindex: true
   .admin button:hover { background: var(--surface); }
   .admin button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
   .admin button.primary:hover { opacity: 0.85; }
-  .admin button.danger { color: #b3261e; border-color: rgba(179, 38, 30, 0.35); }
+  .admin button.danger { color: var(--danger); border-color: rgba(242, 139, 130, 0.45); }
   .admin button.danger:hover { background: rgba(179, 38, 30, 0.08); }
   .admin .badge {
     font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
@@ -89,7 +89,7 @@ noindex: true
   .admin .idea-actions { display: flex; gap: 6px; align-items: start; }
   .admin .idea-actions button { font-size: 13px; padding: 5px 12px; }
   .admin .idea-actions .x { border-color: transparent; color: var(--muted); padding: 5px 8px; }
-  .admin .idea-actions .x:hover { color: #b3261e; background: transparent; }
+  .admin .idea-actions .x:hover { color: var(--danger); background: transparent; }
   .admin .idea-done { margin-top: 24px; }
   .admin .idea-done .idea-title { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
   .admin .from-idea {
@@ -106,12 +106,12 @@ noindex: true
   }
   .admin button:disabled { opacity: 0.5; cursor: default; }
   .admin .status { font-size: 14px; color: var(--muted); margin-left: 6px; }
-  .admin .status.ok { color: #4a7a4a; }
+  .admin .status.ok { color: #9CCB9C; }
   .admin .status.err { color: var(--accent); }
   .admin .hint { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
   .admin .hint a { color: var(--ink); }
   .admin .hidden { display: none; }
-  .admin .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: #fff; }
+  .admin .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--input); }
   .admin .seg button { border: 0; padding: 6px 16px; background: transparent; }
   .admin .seg button.on { background: var(--ink); color: var(--bg); }
   .admin.is-thought .article-only { display: none; }

@@ -1,18 +1,21 @@
 /* Researcher-blog style: one centred column, small type, plain links, blue accent. */
 
 :root {
-  color-scheme: light;
-  --bg: #fafaf7;
-  --surface: #f1f0ec;   /* inline code, tags, quiet panels */
-  --surface-2: #e7e6e0; /* hover */
-  --ink: #18181b;       /* headings, titles */
-  --body: #3f3f46;      /* reading text */
-  --muted: #71717a;     /* dates, meta */
-  --line: #e6e4de;      /* hairline */
-  --accent: #2563eb;
-  --accent-soft: rgba(37, 99, 235, 0.22);
-  --code-bg: #1e1e24;
-  --code-ink: #e4e4e7;
+  color-scheme: dark;
+  /* Night sky: navy #0A2947, cream #F0E4CC, sage #D3D4C2, copper (lightened brown #84603F) */
+  --bg: #0A2947;        /* deep navy */
+  --surface: #11345A;   /* inline code, tags, quiet panels */
+  --surface-2: #194170; /* hover */
+  --ink: #F0E4CC;       /* cream: headings, titles */
+  --body: #D3D4C2;      /* sage: reading text */
+  --muted: #8FA0B3;     /* dates, meta */
+  --line: #1E4268;      /* hairline */
+  --accent: #C9935E;    /* copper */
+  --accent-soft: rgba(201, 147, 94, 0.3);
+  --danger: #F28B82;
+  --input: #071E36;     /* form fields */
+  --code-bg: #071E36;
+  --code-ink: #E6E1D3;
   --serif: "Source Serif 4", "Iowan Old Style", Charter, Georgia, serif;
   --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   --mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace;
@@ -290,7 +293,7 @@ li { margin-bottom: 0.3em; }
 code, pre { font-family: var(--mono); font-size: 0.86em; }
 :not(pre) > code {
   background: var(--surface);
-  color: #be185d;
+  color: #F2C38F;
   padding: 0.15em 0.35em;
   border-radius: 4px;
 }
@@ -329,7 +332,7 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; }
 .nav-link.next { margin-left: auto; text-align: right; }
 
 /* Syntax highlighting (rouge), dark */
-.highlight .c, .highlight .c1, .highlight .cm, .highlight .cs { color: #7c7c8a; font-style: italic; }
+.highlight .c, .highlight .c1, .highlight .cm, .highlight .cs { color: #6F86A3; font-style: italic; }
 .highlight .k, .highlight .kd, .highlight .kn, .highlight .kr, .highlight .kc, .highlight .ow { color: #c792ea; }
 .highlight .s, .highlight .s1, .highlight .s2, .highlight .sd, .highlight .si { color: #a5d6a7; }
 .highlight .m, .highlight .mi, .highlight .mf { color: #f78c6c; }
@@ -451,7 +454,7 @@ a.row-tag:hover { background: var(--surface-2); color: var(--ink); }
   font: inherit;
   font-size: 14px;
   color: var(--ink);
-  background: #fff;
+  background: var(--input);
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 7px 12px;
@@ -482,7 +485,7 @@ a.row-tag:hover { background: var(--surface-2); color: var(--ink); }
 .x-facet[data-facet="tag"] .x-chip { text-transform: none; }
 .x-chip span { margin-left: 6px; color: var(--muted); font-size: 12px; }
 .x-chip:hover { background: var(--surface-2); }
-.x-chip.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.x-chip.on { background: var(--accent); color: var(--bg); border-color: var(--accent); }
 .x-chip.on span { color: var(--bg); opacity: 0.7; }
 
 .x-summary {
@@ -793,20 +796,20 @@ blockquote.note.collapsible > .note-head:focus-visible { outline: 2px solid var(
 .experiment-tag a:hover { border-color: var(--accent); color: var(--accent); }
 .experiment-tag span {
   font: 500 11px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase;
-  color: #fff; background: var(--accent); border-radius: 4px; padding: 5px 8px;
+  color: var(--bg); background: var(--accent); border-radius: 4px; padding: 5px 8px;
 }
 
 /* ---------- Owner-only delete (visible only when /admin/ is unlocked) ---------- */
 .owner-del {
   font: 500 12px/1 var(--sans);
-  color: #b91c1c;
+  color: var(--danger);
   background: none;
-  border: 1px solid #fecaca;
+  border: 1px solid rgba(242, 139, 130, 0.45);
   border-radius: 4px;
   padding: 3px 8px;
   cursor: pointer;
 }
-.owner-del:hover { background: #fef2f2; }
+.owner-del:hover { background: rgba(242, 139, 130, 0.12); }
 .thought-foot .owner-del { margin-left: auto; }
 .thought-foot .owner-del + .thought-permalink { margin-left: 0; }
 .thought-page-meta .owner-del { margin-left: 12px; }
@@ -816,12 +819,12 @@ blockquote.note.collapsible > .note-head:focus-visible { outline: 2px solid var(
   bottom: 24px;
   transform: translateX(-50%);
   background: var(--ink);
-  color: #fff;
+  color: var(--bg);
   font-size: 14px;
   padding: 10px 16px;
   border-radius: 6px;
   z-index: 100;
 }
-.owner-toast.err { background: #b91c1c; }
+.owner-toast.err { background: var(--danger); }
 .post-meta > .owner-del::before { content: none; }
 .post-meta > .owner-del { margin-left: 4px; }
