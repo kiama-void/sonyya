@@ -4,8 +4,8 @@ author: Sonyya
 description: >-
   A research-oriented personal blog about AI, engineering, mathematics,
   and careful technical thinking.
-baseurl: "/sonyya"
-url: "https://kiama-void.github.io"
+baseurl: ""
+url: "https://sonyya.space"
 
 # Used by the /admin/ writing page to publish via the GitHub API
 github_repo: "kiama-void/sonyya"

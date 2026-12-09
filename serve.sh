@@ -1,5 +1,5 @@
 #!/bin/sh
-# Preview the blog locally at http://localhost:4000/sonyya/
+# Preview the blog locally at http://localhost:4000/
 # Articles get an Edit button (bottom right) that saves straight to the Markdown file.
 cd "$(dirname "$0")"
 export PATH="/opt/homebrew/opt/ruby/bin:$PATH"
