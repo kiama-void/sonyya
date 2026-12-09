@@ -26,7 +26,9 @@
     }).then(function (r) {
       if (r.ok) return r.json();
       return r.json().catch(function () { return {}; }).then(function (j) {
-        throw new Error(r.status === 401 ? 'Token rejected. Unlock /admin/ again.' : (j.message || r.status));
+        var err = new Error(r.status === 401 ? 'Token rejected. Unlock /admin/ again.' : (j.message || r.status));
+        err.status = r.status;
+        throw err;
       });
     });
   }
@@ -47,7 +49,11 @@
         return gh(path, { method: 'DELETE', body: JSON.stringify({ message: 'Delete ' + path, sha: f.sha, branch: BRANCH }) });
       })
       .then(function () { onDone(); toast('Deleted. Gone from the site in about a minute.'); })
-      .catch(function (e) { toast('Delete failed: ' + e.message, true); });
+      .catch(function (e) {
+        // 404: already deleted, but the site hasn't rebuilt yet
+        if (e.status === 404) { onDone(); toast('Already deleted. The site updates in about a minute.'); return; }
+        toast('Delete failed: ' + e.message, true);
+      });
   }
 
   function button(onClick) {
