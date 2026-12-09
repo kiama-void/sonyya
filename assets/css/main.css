@@ -795,3 +795,33 @@ blockquote.note.collapsible > .note-head:focus-visible { outline: 2px solid var(
   font: 500 11px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase;
   color: #fff; background: var(--accent); border-radius: 4px; padding: 5px 8px;
 }
+
+/* ---------- Owner-only delete (visible only when /admin/ is unlocked) ---------- */
+.owner-del {
+  font: 500 12px/1 var(--sans);
+  color: #b91c1c;
+  background: none;
+  border: 1px solid #fecaca;
+  border-radius: 4px;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+.owner-del:hover { background: #fef2f2; }
+.thought-foot .owner-del { margin-left: auto; }
+.thought-foot .owner-del + .thought-permalink { margin-left: 0; }
+.thought-page-meta .owner-del { margin-left: 12px; }
+.owner-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: #fff;
+  font-size: 14px;
+  padding: 10px 16px;
+  border-radius: 6px;
+  z-index: 100;
+}
+.owner-toast.err { background: #b91c1c; }
+.post-meta > .owner-del::before { content: none; }
+.post-meta > .owner-del { margin-left: 4px; }

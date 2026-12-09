@@ -1,6 +1,6 @@
 {%- assign t = include.thought -%}
 {%- capture label -%}{% if t.heading %}{{ t.heading }}{% else %}{{ t.content | strip_html | normalize_whitespace | truncate: 90 }}{% endif %}{%- endcapture -%}
-<details class="thought-card">
+<details class="thought-card" data-path="{{ t.path }}">
   <summary>
     <span class="thought-title">{{ label }}</span>
     <time datetime="{{ t.date | date_to_xmlschema }}">{{ t.date | date: "%b %-d" }}</time>

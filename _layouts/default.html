@@ -14,6 +14,7 @@
     {% include mentions.html %}
     {% include notes.html %}
     {% include glossary.html %}
+    {% include owner-tools.html %}
     {% if jekyll.environment == "development" and page.path %}{% assign ext = page.path | split: "." | last %}{% if ext == "md" or ext == "markdown" %}{% include local-editor.html %}{% endif %}{% endif %}
   </body>
 </html>

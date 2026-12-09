@@ -2,7 +2,7 @@
 layout: default
 ---
 
-<article class="thought-page">
+<article class="thought-page" data-path="{{ page.path }}">
   <p class="eyebrow"><a href="{{ '/thoughts/' | relative_url }}">Thoughts</a></p>
   {% if page.heading %}<h1 class="thought-page-heading">{{ page.heading }}</h1>{% endif %}
   <div class="thought-page-body{% if page.heading %} has-heading{% endif %}">

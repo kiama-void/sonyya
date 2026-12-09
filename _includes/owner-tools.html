@@ -1,0 +1,87 @@
+{%- comment -%}
+  Owner-only Delete buttons. Shown only in a browser where /admin/ is unlocked
+  (token in localStorage); visitors never see them. Deletes the file via the GitHub API.
+{%- endcomment -%}
+<script>
+(function () {
+  var token;
+  try { token = localStorage.getItem('blog-admin-token'); } catch (e) {}
+  if (!token) return;
+
+  var REPO = {{ site.github_repo | jsonify }};
+  var BRANCH = {{ site.github_branch | default: 'main' | jsonify }};
+  var HOME = {{ '/' | relative_url | jsonify }};
+  var API = 'https://api.github.com/repos/' + REPO + '/contents/';
+
+  function gh(path, opts) {
+    opts = opts || {};
+    return fetch(API + encodeURI(path) + (opts.method ? '' : '?ref=' + BRANCH), {
+      method: opts.method || 'GET',
+      body: opts.body,
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: 'Bearer ' + token,
+        'X-GitHub-Api-Version': '2022-11-28'
+      }
+    }).then(function (r) {
+      if (r.ok) return r.json();
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        throw new Error(r.status === 401 ? 'Token rejected. Unlock /admin/ again.' : (j.message || r.status));
+      });
+    });
+  }
+
+  function toast(msg, err) {
+    var t = document.createElement('div');
+    t.className = 'owner-toast' + (err ? ' err' : '');
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 5000);
+  }
+
+  function del(el, label, onDone) {
+    var path = el.getAttribute('data-path');
+    if (!confirm('Delete "' + label + '" permanently?\n\nRemoves ' + path + ' from the repo (recoverable from git history).')) return;
+    gh(path)
+      .then(function (f) {
+        return gh(path, { method: 'DELETE', body: JSON.stringify({ message: 'Delete ' + path, sha: f.sha, branch: BRANCH }) });
+      })
+      .then(function () { onDone(); toast('Deleted. Gone from the site in about a minute.'); })
+      .catch(function (e) { toast('Delete failed: ' + e.message, true); });
+  }
+
+  function button(onClick) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'owner-del';
+    b.textContent = 'Delete';
+    b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); onClick(); });
+    return b;
+  }
+
+  // Article page
+  var post = document.querySelector('.post-article[data-path]');
+  if (post) {
+    var title = post.querySelector('h1').textContent.trim();
+    post.querySelector('.post-meta').appendChild(button(function () {
+      del(post, title, function () { setTimeout(function () { location.href = HOME; }, 1200); });
+    }));
+  }
+
+  // Single thought page
+  var tp = document.querySelector('.thought-page[data-path]');
+  if (tp) {
+    tp.querySelector('.thought-page-meta').appendChild(button(function () {
+      del(tp, document.title.replace(/ · [^·]*$/, ''), function () { setTimeout(function () { location.href = HOME; }, 1200); });
+    }));
+  }
+
+  // Thought cards (home, thoughts page)
+  document.querySelectorAll('details.thought-card[data-path]').forEach(function (card) {
+    var foot = card.querySelector('.thought-foot');
+    if (!foot) return;
+    var label = card.querySelector('.thought-title').textContent.trim();
+    foot.insertBefore(button(function () { del(card, label, function () { card.remove(); }); }), foot.querySelector('.thought-permalink'));
+  });
+})();
+</script>
