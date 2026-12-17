@@ -64,6 +64,12 @@ layout: default
 </article>
 
 <script>
+  // Move the Terms / On this page panel into the site sidebar.
+  document.addEventListener('DOMContentLoaded', function () {
+    var aside = document.querySelector('.post-aside'), side = document.querySelector('.site-sidebar');
+    if (aside && side) side.appendChild(aside);
+  });
+
   // Build "On this page" from the post's h2 headings, and highlight the current one.
   (function () {
     var body = document.getElementById('post-body');

@@ -82,7 +82,18 @@
     }));
   }
 
-  // Thought cards (home, thoughts page)
+  // Home page entries (articles and thoughts)
+  document.querySelectorAll('.entry[data-path]').forEach(function (entry) {
+    var posted = entry.querySelector('.posted');
+    if (!posted) return;
+    var t = entry.querySelector('.posttitle');
+    var label = t ? t.textContent.trim() : entry.textContent.trim().slice(0, 60);
+    var b = button(function () { del(entry, label, function () { entry.remove(); }); });
+    b.style.marginLeft = '0.8em';
+    posted.appendChild(b);
+  });
+
+  // Thought cards (thoughts page)
   document.querySelectorAll('details.thought-card[data-path]').forEach(function (card) {
     var foot = card.querySelector('.thought-foot');
     if (!foot) return;
