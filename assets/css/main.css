@@ -55,17 +55,22 @@ a:hover { border-bottom-color: var(--accent); }
 
 .page-shell { max-width: 64em; padding: 0 2em; }
 
-.site-header { margin: 0 0 1.5em; }
-.site-title { font-size: 2.6em; line-height: 2em; margin: 0; font-weight: normal; }
-.site-title a {
-  background: var(--hilite);
-  color: var(--accent);
-  font-weight: bold;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  padding: 3em 0.3em 0.3em;   /* the highlight runs up off the top of the page */
-  border-bottom: 0;
+.site-header { margin: 0 0 1.5em; padding-top: 0.8em; }
+.site-title {
+  font-family: "Gochi Hand", "Comic Sans MS", cursive;
+  font-size: 3.4em;
+  line-height: 1.3;
+  margin: 0;
+  font-weight: normal;
 }
+.site-title a {
+  color: var(--ink);
+  padding: 0 0.15em;
+  border-bottom: 0;
+  /* highlighter stroke across the lower half of the word */
+  background: linear-gradient(transparent 55%, var(--hilite) 55%, var(--hilite) 90%, transparent 90%);
+}
+.site-title a:hover { color: var(--accent); }
 
 .layout {
   display: grid;
@@ -273,7 +278,7 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; }
 
 @media (max-width: 900px) {
   .page-shell { padding: 0 1em; }
-  .site-title { font-size: 2em; }
+  .site-title { font-size: 2.6em; }
   .layout { display: flex; flex-direction: column; padding-left: 0; }
   .site-sidebar { order: -1; text-align: left; margin-bottom: 2em; }
   .site-nav { flex-direction: row; flex-wrap: wrap; gap: 0.3em 1.1em; margin: 0; }
