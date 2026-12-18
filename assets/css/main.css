@@ -1,4 +1,4 @@
-/* In the style of Aaron Swartz's weblog: Georgia, a narrow left column, a highlighted
+/* In the style of Aaron Swartz's weblog, handwritten (Gochi Hand): a narrow left column, a highlighted
    uppercase title, a quiet right-aligned sidebar, dotted-underline links. Colours: ours. */
 
 :root {
@@ -18,8 +18,8 @@
   --input: #ffffff;     /* form fields */
   --code-bg: #1e1e24;
   --code-ink: #e4e4e7;
-  --serif: Georgia, "Times New Roman", serif;
-  --sans: Georgia, "Times New Roman", serif;   /* one face everywhere */
+  --serif: "Gochi Hand", "Comic Sans MS", cursive;
+  --sans: "Gochi Hand", "Comic Sans MS", cursive;   /* one face everywhere */
   --mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace;
   --col: 34em;      /* reading column */
   --side: 13em;     /* sidebar */
@@ -37,7 +37,7 @@ body {
   background: var(--bg);
   color: var(--body);
   font-family: var(--serif);
-  font-size: 16px;
+  font-size: 18px;
   line-height: 1.5;
   text-rendering: optimizeLegibility;
 }
