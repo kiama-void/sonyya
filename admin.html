@@ -215,6 +215,7 @@ noindex: true
       <div class="btns">
         <button class="primary" id="publish">Publish</button>
         <button class="draft-only" id="promote">Publish as article</button>
+        <a class="draft-only hidden" id="preview" target="_blank" rel="noopener">Preview</a>
         <button id="clear">New</button>
         <span class="badge hidden" id="archived-badge">Archived</span>
         <span class="status" id="status"></span>
@@ -371,6 +372,8 @@ noindex: true
   function setPrimaryLabel() {
     $('publish').textContent = kind === 'draft' ? 'Save draft' : current ? 'Save changes' : 'Publish';
     $('promote').classList.toggle('hidden', !(kind === 'draft' && current));
+    $('preview').classList.toggle('hidden', !(kind === 'draft' && current));
+    if (current) $('preview').href = BASEURL + '/drafts/?p=' + encodeURIComponent(current.path);
   }
   const setStatus = (el, msg, kind = '') => { el.textContent = msg; el.className = 'status ' + kind; };
 
@@ -538,8 +541,10 @@ noindex: true
       const d = draft ? JSON.parse(draft) : {};
       setKind(DIRS[d.kind] ? d.kind : 'article');
       fillForm(d);
-      loadList();
-      loadIdeas();
+      loadIdeas().then(() => {
+        const want = new URLSearchParams(location.search).get('draft');
+        if (want) { history.replaceState(null, '', location.pathname); openDraft(want); } else loadList();
+      });
     } catch (e) {
       token = ''; store.del(KEY);
       setStatus(st, e.status === 401 ? 'Token rejected.' : e.message, 'err');

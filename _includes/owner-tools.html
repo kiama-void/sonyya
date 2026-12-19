@@ -65,6 +65,15 @@
     return b;
   }
 
+  // Sidebar link to drafts (owner only)
+  var nav = document.querySelector('.site-nav');
+  if (nav) {
+    var dl = document.createElement('a');
+    dl.href = {{ '/drafts/' | relative_url | jsonify }};
+    dl.textContent = 'drafts';
+    nav.appendChild(dl);
+  }
+
   // Article page
   var post = document.querySelector('.post-article[data-path]');
   if (post) {

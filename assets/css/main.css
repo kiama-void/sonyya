@@ -780,3 +780,8 @@ details.thought-card > summary time { font-size: 0.92em; font-style: italic; }
 .related-card, .nav-link, .site-title a, .posttitle a { text-decoration: none; }
 .site-sidebar .post-aside { position: sticky; top: 1.5em; text-align: right; max-height: calc(100vh - 3em); overflow-y: auto; }
 .site-sidebar .post-terms dt, .site-sidebar .post-terms dd { margin-left: 0; margin-right: 0; }
+
+/* Owner-only drafts page (/drafts/) */
+.draft-flag { color: var(--danger); font-size: 0.9em; margin: 0 0 0.4em; }
+.drafts-msg { color: var(--muted); }
+.drafts-head { margin-top: 0; }

@@ -1,0 +1,163 @@
+---
+layout: default
+title: Drafts
+permalink: /drafts/
+sitemap: false
+noindex: true
+---
+{%- comment -%}
+  Owner-only. Drafts are never built into the site: this page reads _drafts/ from
+  GitHub with the token saved by /admin/ and renders them in the browser like articles.
+{%- endcomment -%}
+<div id="drafts"
+     data-repo="{{ site.github_repo }}"
+     data-branch="{{ site.github_branch | default: 'main' }}"
+     data-admin="{{ '/admin/' | relative_url }}"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+{% raw %}
+<script>
+(function () {
+  var root = document.getElementById('drafts');
+  var REPO = root.dataset.repo, BRANCH = root.dataset.branch, ADMIN = root.dataset.admin;
+  var token;
+  try { token = localStorage.getItem('blog-admin-token'); } catch (e) {}
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function link(href, text) { var a = el('a', null, text); a.href = href; return a; }
+  function say(msg) { root.replaceChildren(el('p', 'drafts-msg', msg)); }
+
+  if (!token) {
+    root.replaceChildren(el('p', 'drafts-msg', 'Owner only. '));
+    root.firstChild.appendChild(link(ADMIN, 'Unlock /admin/ first.'));
+    return;
+  }
+
+  function gh(path) {
+    return fetch('https://api.github.com/repos/' + REPO + '/contents/' + encodeURI(path) + '?ref=' + BRANCH, {
+      headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token, 'X-GitHub-Api-Version': '2022-11-28' }
+    }).then(function (r) {
+      if (r.ok) return r.json();
+      var err = new Error(r.status === 401 ? 'Token rejected. Unlock /admin/ again.' : 'GitHub error ' + r.status);
+      err.status = r.status; throw err;
+    });
+  }
+  function decode(b64) {
+    var bin = atob(b64.replace(/\n/g, ''));
+    return new TextDecoder().decode(Uint8Array.from(bin, function (c) { return c.charCodeAt(0); }));
+  }
+  function unq(v) {
+    v = (v || '').trim();
+    if (v.charAt(0) === '"') { try { return JSON.parse(v); } catch (e) {} }
+    return v.replace(/^'|'$/g, '');
+  }
+  function parse(text) {
+    var m = text.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/), fm = {};
+    if (m) m[1].split('\n').forEach(function (line) {
+      var i = line.indexOf(':');
+      if (i > 0) fm[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+    });
+    return {
+      title: unq(fm.title) || 'Untitled',
+      description: unq(fm.description),
+      tags: (fm.tags || '').replace(/^\[|\]$/g, '').split(/[,\s]+/).map(unq).filter(Boolean),
+      body: m ? m[2] : text
+    };
+  }
+  var slug = function (s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); };
+
+  // Keep $math$ away from the Markdown parser, then hand it to MathJax.
+  function render(md) {
+    var math = [];
+    var keep = function (s) { math.push(s); return '@@MATH' + (math.length - 1) + '@@'; };
+    md = md.replace(/(```[\s\S]*?```|`[^`\n]*`)/g, function (c) { return '@@CODE' + math.push(c) + '@@'; });
+    var code = math.splice(0);
+    md = md.replace(/\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+?\$/g, keep);
+    md = md.replace(/@@CODE(\d+)@@/g, function (_, i) { return code[i - 1]; });
+    var html = marked.parse(md, { gfm: true });
+    var esc = function (s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+    return html.replace(/@@MATH(\d+)@@/g, function (_, i) { return esc(math[i]); });
+  }
+
+  var p = new URLSearchParams(location.search).get('p');
+  // Wait for the sidebar to exist (it comes after this script in the page)
+  document.addEventListener('DOMContentLoaded', function () { if (p) showDraft(p); else showList(); });
+
+  function showList() {
+    say('Loading drafts…');
+    gh('_drafts').then(function (files) {
+      files = files.filter(function (f) { return /\.(md|markdown)$/.test(f.name); });
+      if (!files.length) return say('No drafts yet.');
+      return Promise.all(files.map(function (f) {
+        return gh(f.path).then(function (x) { return { f: f, d: parse(decode(x.content)) }; });
+      })).then(function (items) {
+        var wrap = el('div');
+        wrap.appendChild(el('h2', 'drafts-head', 'Drafts'));
+        items.sort(function (a, b) { return a.d.title.localeCompare(b.d.title); }).forEach(function (it) {
+          var e = el('article', 'entry');
+          var h = el('h3', 'posttitle');
+          h.appendChild(link('?p=' + encodeURIComponent(it.f.path), it.d.title));
+          e.appendChild(h);
+          var words = it.d.body.split(/\s+/).filter(Boolean).length;
+          if (it.d.description) e.appendChild(el('p', null, it.d.description));
+          var posted = el('p', 'posted', words + ' words · ');
+          posted.appendChild(link(ADMIN + '?draft=' + encodeURIComponent(it.f.path), 'edit'));
+          e.appendChild(posted);
+          wrap.appendChild(e);
+        });
+        root.replaceChildren(wrap);
+      });
+    }).catch(function (e) { say(e.status === 404 ? 'No drafts yet.' : e.message); });
+  }
+
+  function showDraft(path) {
+    say('Loading…');
+    gh(path).then(function (f) {
+      var d = parse(decode(f.content));
+      document.title = d.title + ' (draft)';
+      var art = el('article', 'post-article');
+      var head = el('header', 'post-header');
+      head.appendChild(el('p', 'draft-flag', 'Draft · only you can see this'));
+      head.appendChild(el('h1', null, d.title));
+      if (d.description) head.appendChild(el('p', 'post-dek', d.description));
+      var meta = el('div', 'post-meta');
+      var words = d.body.split(/\s+/).filter(Boolean).length;
+      meta.appendChild(el('span', null, Math.max(1, Math.round(words / 200)) + ' min read'));
+      meta.appendChild(link(ADMIN + '?draft=' + encodeURIComponent(path), 'edit'));
+      meta.appendChild(link(location.pathname, 'all drafts'));
+      if (d.tags.length) meta.appendChild(el('span', null, d.tags.map(function (t) { return '#' + t; }).join(' ')));
+      head.appendChild(meta);
+      art.appendChild(head);
+
+      var body = el('div', 'post-body');
+      body.innerHTML = render(d.body);
+      body.querySelectorAll('h2, h3').forEach(function (h) { if (!h.id) h.id = slug(h.textContent); });
+      art.appendChild(body);
+      root.replaceChildren(art);
+
+      // "On this page" in the sidebar, like articles
+      var heads = body.querySelectorAll('h2');
+      var side = document.querySelector('.site-sidebar');
+      if (side && heads.length >= 2) {
+        var aside = el('aside', 'post-aside');
+        var toc = el('nav', 'post-toc');
+        toc.appendChild(el('p', 'post-toc-label', 'On this page'));
+        var ol = el('ol');
+        heads.forEach(function (h) { var li = el('li'); li.appendChild(link('#' + h.id, h.textContent)); ol.appendChild(li); });
+        toc.appendChild(ol); aside.appendChild(toc); side.appendChild(aside);
+      }
+      if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([body]);
+    }).catch(function (e) { say(e.status === 404 ? 'Draft not found (maybe published or deleted).' : e.message); });
+  }
+})();
+</script>
+{% endraw %}
+<script>
+  window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] } };
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
