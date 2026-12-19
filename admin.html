@@ -115,6 +115,7 @@ noindex: true
   .admin .seg button { border: 0; padding: 6px 16px; background: transparent; }
   .admin .seg button.on { background: var(--ink); color: var(--bg); }
   .admin.is-thought .article-only { display: none; }
+  .admin:not(.is-draft) .draft-only, .admin.is-draft .not-draft { display: none; }
   .admin.is-thought textarea { min-height: 180px; font-family: var(--serif); font-size: 19px; }
   .admin .tag-suggest { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .admin .tag-suggest button { font-size: 12px; padding: 3px 10px; color: var(--muted); }
@@ -174,6 +175,7 @@ noindex: true
           <div class="seg" id="kind">
             <button type="button" data-kind="article" class="on">Article</button>
             <button type="button" data-kind="thought">Thought</button>
+            <button type="button" data-kind="draft">Draft</button>
           </div>
         </div>
         <div class="field">
@@ -212,14 +214,16 @@ noindex: true
       </div>
       <div class="btns">
         <button class="primary" id="publish">Publish</button>
+        <button class="draft-only" id="promote">Publish as article</button>
         <button id="clear">New</button>
         <span class="badge hidden" id="archived-badge">Archived</span>
         <span class="status" id="status"></span>
       </div>
       <div class="manage hidden" id="manage">
-        <button id="archive">Archive (hide)</button>
+        <button class="not-draft" id="archive">Archive (hide)</button>
         <button class="danger" id="destroy">Delete permanently</button>
-        <p class="hint">Archive hides it from the site but keeps the file, so you can restore it. Delete removes the file.</p>
+        <p class="hint draft-only">Drafts never appear on the site. "Publish as article" moves it into the blog with today's date.</p>
+        <p class="hint not-draft">Archive hides it from the site but keeps the file, so you can restore it. Delete removes the file.</p>
       </div>
     </div>
 
@@ -355,9 +359,18 @@ noindex: true
     $('title-label').textContent = k === 'thought' ? 'Title (optional)' : 'Title';
     $('title').placeholder = k === 'thought' ? 'Leave empty for a plain thought' : 'Understanding attention from scratch';
     root.classList.toggle('is-thought', k === 'thought');
+    root.classList.toggle('is-draft', k === 'draft');
     document.querySelectorAll('#kind button').forEach((b) => b.classList.toggle('on', b.dataset.kind === k));
-    $('body-label').textContent = k === 'thought' ? 'Thought' : 'Body (Markdown, $math$ works)';
-    $('body').placeholder = k === 'thought' ? 'What are you thinking?' : 'Write here…';
+    $('body-label').textContent = k === 'thought' ? 'Thought'
+      : k === 'draft' ? 'Draft (private notes, recalls; Markdown)' : 'Body (Markdown, $math$ works)';
+    $('body').placeholder = k === 'thought' ? 'What are you thinking?'
+      : k === 'draft' ? 'Log what you recalled today…' : 'Write here…';
+    setPrimaryLabel();
+  }
+  const DIRS = { article: '_posts', thought: '_thoughts', draft: '_drafts' };
+  function setPrimaryLabel() {
+    $('publish').textContent = kind === 'draft' ? 'Save draft' : current ? 'Save changes' : 'Publish';
+    $('promote').classList.toggle('hidden', !(kind === 'draft' && current));
   }
   const setStatus = (el, msg, kind = '') => { el.textContent = msg; el.className = 'status ' + kind; };
 
@@ -396,8 +409,8 @@ noindex: true
   const archivedLine = () => (current && current.archived ? ['published: false'] : []);
 
   // ---------- front matter ----------
-  function buildFile(thoughtDate) {
-    if (kind === 'thought') {
+  function buildFile(thoughtDate, as = kind) {
+    if (as === 'thought') {
       const heading = $('title').value.trim();
       return ['---', 'date: ' + thoughtDate, ...(heading ? ['heading: ' + yamlStr(heading)] : []),
         tagsLine(), ...mentionsLine(), ...archivedLine(),
@@ -412,13 +425,13 @@ noindex: true
       '---',
       'layout: post',
       'title: ' + yamlStr(title),
-      'date: ' + $('date').value,
+      ...(as === 'draft' ? [] : ['date: ' + $('date').value]),
       'categories: [' + cats.join(', ') + ']',
       tagsLine(),
       ...mentionsLine(),
       'description: ' + yamlStr($('description').value.trim()),
       'reading_time: ' + yamlStr(mins + ' min read'),
-      ...archivedLine(),
+      ...(as === 'draft' ? [] : archivedLine()),
       '---',
       '',
       body,
@@ -471,7 +484,7 @@ noindex: true
     fillForm({});
     store.del(DRAFT);
     setStatus($('status'), '');
-    $('publish').textContent = 'Publish';
+    setPrimaryLabel();
     showManage();
   }
   // Archive / Delete buttons only apply to an existing post
@@ -493,11 +506,11 @@ noindex: true
   async function loadList() {
     const sel = $('existing');
     sel.length = 1;
-    const dir = kind === 'thought' ? '_thoughts' : '_posts';
+    const dir = DIRS[kind];
     try {
       const files = await gh(`/repos/${REPO}/contents/${dir}?ref=${BRANCH}`);
       files.filter((f) => f.name.endsWith('.md') || f.name.endsWith('.markdown'))
-        .sort((a, b) => b.name.localeCompare(a.name))
+        .sort((a, b) => (kind === 'draft' ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name)))
         .forEach((f) => {
           const o = document.createElement('option');
           o.value = f.path; o.textContent = f.name.replace(/\.(md|markdown)$/, '');
@@ -523,7 +536,7 @@ noindex: true
       $('editor').classList.remove('hidden');
       const draft = store.get(DRAFT);
       const d = draft ? JSON.parse(draft) : {};
-      setKind(d.kind === 'thought' ? 'thought' : 'article');
+      setKind(DIRS[d.kind] ? d.kind : 'article');
       fillForm(d);
       loadList();
       loadIdeas();
@@ -542,9 +555,10 @@ noindex: true
       const parsed = parseFile(b64decode(f.content));
       current = { path: f.path, sha: f.sha, rawDate: parsed.rawDate, archived: parsed.archived };
       fillForm(parsed);
-      $('publish').textContent = 'Save changes';
+      setPrimaryLabel();
       setStatus($('status'), '');
       showManage();
+      linkIdeaByDraft(f.path);
     } catch (e) { setStatus($('status'), explain(e), 'err'); }
   }
 
@@ -573,7 +587,7 @@ noindex: true
         body: JSON.stringify({ message: 'Delete ' + current.path, sha: current.sha, branch: BRANCH }),
       });
       resetForm();
-      setStatus(st, 'Deleted. Gone from the site in ~1 min.', 'ok');
+      setStatus(st, kind === 'draft' ? 'Draft deleted.' : 'Deleted. Gone from the site in ~1 min.', 'ok');
       loadList();
     } catch (e) { setStatus(st, 'Failed: ' + explain(e), 'err'); }
   }
@@ -582,14 +596,18 @@ noindex: true
     if (typeof action !== 'string') action = '';
     const st = $('status'), btn = $('publish');
     const isThought = kind === 'thought';
+    const isDraft = kind === 'draft';
     const title = $('title').value.trim();
     const date = $('date').value;
     if (!$('body').value.trim()) return setStatus(st, 'Write something first.', 'err');
     if (!isThought && !title) return setStatus(st, 'Add a title.', 'err');
-    if (!isThought && !date) return setStatus(st, 'Add a date.', 'err');
+    if (!isThought && !isDraft && !date) return setStatus(st, 'Add a date.', 'err');
 
     let path, content;
-    if (isThought) {
+    if (isDraft) {
+      path = current ? current.path : `_drafts/${slugify(title) || 'draft'}.md`;
+      content = buildFile();
+    } else if (isThought) {
       const stamp = nowStamp();
       path = current ? current.path : `_thoughts/${stamp.file}.md`;
       content = buildFile(current && current.rawDate ? current.rawDate : stamp.date);
@@ -599,13 +617,13 @@ noindex: true
     }
     const label = isThought ? $('body').value.trim().slice(0, 50) : title;
     const payload = {
-      message: (action || (current ? 'Update' : 'New')) + (isThought ? ' thought: ' : ' post: ') + label,
+      message: (action || (current ? 'Update' : 'New')) + (isThought ? ' thought: ' : isDraft ? ' draft: ' : ' post: ') + label,
       content: b64encode(content),
       branch: BRANCH,
       ...(current ? { sha: current.sha } : {}),
     };
 
-    btn.disabled = true; setStatus(st, 'Publishing…');
+    btn.disabled = true; setStatus(st, isDraft ? 'Saving…' : 'Publishing…');
     try {
       const res = await gh(`/repos/${REPO}/contents/${encodeURI(path)}`, {
         method: 'PUT', body: JSON.stringify(payload),
@@ -613,6 +631,15 @@ noindex: true
       const wasNew = !current;
       current = { ...(current || {}), path: res.content.path, sha: res.content.sha };
       store.del(DRAFT);
+
+      if (isDraft) {
+        setStatus(st, 'Draft saved. Not on the site.', 'ok');
+        if (wasNew && fromIdea) setIdea(fromIdea, { draft: path }, 'Link idea to draft');
+        setPrimaryLabel();
+        showManage();
+        loadList().then(() => { $('existing').value = current.path; });
+        return true;
+      }
 
       const name = path.split('/').pop().replace(/\.(md|markdown)$/, '');
       let url;
@@ -651,9 +678,50 @@ noindex: true
       return true;
     } catch (e) {
       setStatus(st, e.status === 422 && !current
-        ? 'A post with this date and title already exists. Pick it from the list to edit it.'
+        ? (isDraft ? 'A draft with this title already exists. Pick it from the list to keep writing.'
+          : 'A post with this date and title already exists. Pick it from the list to edit it.')
         : 'Failed: ' + explain(e), 'err');
       return false;
+    } finally { btn.disabled = false; }
+  }
+
+  // Draft → article: save the draft, write it to _posts/ with a date, then remove the draft file
+  async function promote() {
+    if (kind !== 'draft' || !current) return;
+    if (!(await publish())) return;
+    const st = $('status'), btn = $('promote');
+    const title = $('title').value.trim();
+    if (!$('date').value) $('date').value = today();
+    const date = $('date').value;
+    if (!confirm('Publish "' + title + '" as an article dated ' + date + '? It goes live on the site.')) return;
+    const draftPath = current.path, draftSha = current.sha;
+    const postPath = `_posts/${date}-${slugify(title) || 'post'}.md`;
+    btn.disabled = true; setStatus(st, 'Publishing…');
+    try {
+      const res = await gh(`/repos/${REPO}/contents/${encodeURI(postPath)}`, {
+        method: 'PUT',
+        body: JSON.stringify({ message: 'New post (from draft): ' + title, content: b64encode(buildFile(null, 'article')), branch: BRANCH }),
+      });
+      await gh(`/repos/${REPO}/contents/${encodeURI(draftPath)}`, {
+        method: 'DELETE',
+        body: JSON.stringify({ message: 'Remove published draft ' + draftPath, sha: draftSha, branch: BRANCH }),
+      });
+      const idea = ideas.find((i) => i.draft === draftPath);
+      if (idea) setIdea(idea.id, { status: 'done', done_at: new Date().toISOString(), published: postPath }, 'Idea published');
+      unlinkIdea();
+      setKind('article');
+      current = { path: res.content.path, sha: res.content.sha };
+      setPrimaryLabel(); showManage();
+      loadList().then(() => { $('existing').value = current.path; });
+      const cats = $('categories').value.split(',').map((c) => slugify(c)).filter(Boolean);
+      const url = SITEURL + BASEURL + '/' + (cats.length ? cats.join('/') + '/' : '') + slugify(title) + '/';
+      st.className = 'status ok'; st.textContent = 'Published. Live in ~1 min: ';
+      const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'open';
+      st.append(a);
+    } catch (e) {
+      setStatus(st, e.status === 422
+        ? 'An article with this date and title already exists. Change the title or date.'
+        : 'Failed: ' + explain(e), 'err');
     } finally { btn.disabled = false; }
   }
 
@@ -756,7 +824,12 @@ noindex: true
     if (done) {
       btn('Reopen', '', () => setIdea(idea.id, { status: 'open', done_at: null }, 'Reopen idea'));
     } else {
-      btn('Write it', 'primary', () => writeIdea(idea));
+      if (idea.draft) {
+        btn('Open draft', 'primary', () => openDraft(idea.draft));
+      } else {
+        btn('Write it', 'primary', () => writeIdea(idea));
+        btn('Start draft', '', () => writeIdea(idea, 'draft'));
+      }
       btn('Done', '', () => setIdea(idea.id, { status: 'done', done_at: new Date().toISOString() }, 'Idea done'));
     }
     btn('×', 'x', () => deleteIdea(idea), 'Delete idea');
@@ -816,10 +889,25 @@ noindex: true
   }
 
   // Open an idea in the editor, pre-filled
-  function writeIdea(idea) {
+  async function openDraft(path) {
     showTab('write');
     resetForm();
-    setKind(idea.kind === 'thought' ? 'thought' : 'article');
+    setKind('draft');
+    await loadList();
+    $('existing').value = path;
+    openExisting();
+  }
+  function linkIdeaByDraft(path) {
+    const idea = ideas.find((i) => i.draft === path && i.status !== 'done');
+    if (!idea) return;
+    fromIdea = idea.id;
+    $('from-idea-text').textContent = idea.text;
+    $('from-idea').classList.remove('hidden');
+  }
+  function writeIdea(idea, as) {
+    showTab('write');
+    resetForm();
+    setKind(as || (idea.kind === 'thought' ? 'thought' : 'article'));
     loadList();
     fillForm({ title: idea.text, body: idea.notes || '', tags: (idea.tags || []).join(', ') });
     fromIdea = idea.id;
@@ -858,6 +946,7 @@ noindex: true
   $('existing').addEventListener('change', openExisting);
   $('publish').addEventListener('click', publish);
   $('clear').addEventListener('click', resetForm);
+  $('promote').addEventListener('click', promote);
   $('archive').addEventListener('click', toggleArchive);
   $('destroy').addEventListener('click', destroy);
   $('logout').addEventListener('click', logout);
